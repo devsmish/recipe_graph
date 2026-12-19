@@ -8,6 +8,8 @@ The public names are re-exported here, so the rest of the application imports fr
 
 from auth.errors import InvalidCredentialsError, InvalidRefreshTokenError, UsernameOrEmailTakenError
 from auth.inputs import LoginInput, RegisterInput
+from auth.mutations import AuthMutation
+from auth.queries import AuthQuery
 from auth.service import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     JWT_ALGORITHM,
@@ -26,7 +28,9 @@ __all__ = [
     "JWT_ALGORITHM",
     "JWT_SECRET",
     "REFRESH_TOKEN_EXPIRE_DAYS",
+    "AuthMutation",
     "AuthPayload",
+    "AuthQuery",
     "InvalidCredentialsError",
     "InvalidRefreshTokenError",
     "LoginInput",
