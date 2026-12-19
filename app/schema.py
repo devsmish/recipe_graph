@@ -6,69 +6,21 @@ import strawberry
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from auth import (
+from app.auth.service import (
     create_access_token,
     create_refresh_token,
     hash_password,
     hash_refresh_token,
     verify_password,
 )
+from app.auth.inputs import LoginInput, RegisterInput
+from app.auth.errors import InvalidCredentialsError, UsernameOrEmailTakenError, InvalidRefreshTokenError
+from app.auth.types import User, AuthPayload
 from db import async_session_maker, engine
 from error_handling import ErrorLoggingExtension
-from errors import PublicError
 from models import RefreshToken as RefreshTokenModel
 from models import User as UserModel
 from recipes import RecipeMutation, RecipeQuery
-
-
-class UsernameOrEmailTakenError(PublicError):
-    def __init__(self) -> None:
-        super().__init__("Username or email is already taken")
-
-
-class InvalidCredentialsError(PublicError):
-    def __init__(self) -> None:
-        super().__init__("Invalid email or password")
-
-
-class InvalidRefreshTokenError(PublicError):
-    def __init__(self) -> None:
-        super().__init__("Invalid or expired refresh token")
-
-
-@strawberry.type(description="A registered user of RecipeGraph.")
-class User:
-    id: strawberry.ID
-    username: str
-    email: str
-
-    @staticmethod
-    def from_model(user: UserModel) -> "User":
-        return User(id=strawberry.ID(str(user.id)), username=user.username, email=user.email)
-
-
-@strawberry.type(description="Tokens issued after a successful registration or login.")
-class AuthPayload:
-    access_token: str = strawberry.field(
-        description="Short-lived JWT — send this with every authenticated request."
-    )
-    refresh_token: str = strawberry.field(
-        description="Long-lived opaque token — use only to obtain a new access token."
-    )
-    user: User
-
-
-@strawberry.input(description="Fields required to create a new account.")
-class RegisterInput:
-    username: str
-    email: str
-    password: str
-
-
-@strawberry.input(description="Credentials for logging into an existing account.")
-class LoginInput:
-    email: str
-    password: str
 
 
 @strawberry.type
