@@ -100,7 +100,7 @@ def test_every_client_facing_error_is_a_public_error():
     # errors should be added here.
     from context import NotAuthenticatedError
     from recipes import InvalidRatingValueError, NotRecipeOwnerError, RecipeNotFoundError
-    from schema import InvalidCredentialsError, InvalidRefreshTokenError, UsernameOrEmailTakenError
+    from auth import InvalidCredentialsError, InvalidRefreshTokenError, UsernameOrEmailTakenError
 
     for error_class in (
         NotAuthenticatedError,
