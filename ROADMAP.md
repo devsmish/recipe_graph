@@ -77,7 +77,7 @@ theme is hardening: tests, CI, cleanup and refactoring before search is built on
 | **v0.2.12** | CI: run `ruff` and `pytest` on every pull request | — | #60 | Released |
 | **v0.2.13** | Documentation and repository housekeeping (this file, line endings, UTF-8 `requirements.txt`) | — | #61 | Released |
 | **v0.2.14** | Refactor: split `recipes.py` into a package | v0.2.10–v0.2.12 | #62 | Released |
-| **v0.2.15** | Refactor: split auth code into a package | v0.2.14 | #63 | Planned |
+| **v0.2.15** | Refactor: split auth code into a package | v0.2.14 | #63 | Released |
 | **v0.2.16** | Typed GraphQL context and central configuration (`config.py`) | v0.2.14, v0.2.15 | #64 | Planned |
 | **v0.2.17** | `updateRecipe`: reject an explicit `null` for required fields | v0.2.14 | | Planned |
 | **v0.2.18** | Ingredient search: escape `%` and `_` in the search term | v0.2.14 | | Planned |
