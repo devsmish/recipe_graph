@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.15] - 2026-12-20
+
+### Changed
+- `app/auth.py` and the auth code in `app/schema.py` are now the package `app/auth/`: `service.py` (password hashing and tokens — the old `auth.py`, unchanged), `types.py` (`User`, `AuthPayload`), `inputs.py` (`RegisterInput`, `LoginInput`), `errors.py` (`UsernameOrEmailTakenError`, `InvalidCredentialsError`, `InvalidRefreshTokenError`), `queries.py` (`currentUser`) and `mutations.py` (`register`, `login`, `refreshToken`, `logout`). `auth/__init__.py` re-exports the public names, so `from auth import ...` keeps working.
+- `schema.py` shrank from about 190 to 35 lines: `Query` inherits `AuthQuery` and `RecipeQuery`, `Mutation` inherits `AuthMutation` and `RecipeMutation`; only `hello` and `health` are declared there, plus the `ErrorLoggingExtension`.
+- Tests: one import changed (`test_every_client_facing_error_is_a_public_error` imports the auth errors from `auth` instead of `schema`).
+
+No behavior change: the exported GraphQL schema is identical (field order inside `Query` and `Mutation` differs, which has no meaning in GraphQL), all 151 tests pass.
+
+---
+
 ## [0.2.14] - 2026-11-25
 
 ### Changed
