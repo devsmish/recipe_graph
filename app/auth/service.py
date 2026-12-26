@@ -12,7 +12,6 @@ techniques:
 """
 
 import hashlib
-import os
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -21,10 +20,10 @@ import jwt
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import JWT_ALGORITHM, settings
 from models import RefreshToken
 
-JWT_SECRET = os.environ["JWT_SECRET"]
-JWT_ALGORITHM = "HS256"
+JWT_SECRET = settings.jwt_secret
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 30
 

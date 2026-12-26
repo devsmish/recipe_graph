@@ -2,7 +2,7 @@
 
 Tests run against a real PostgreSQL database (not SQLite) — the schema uses
 Postgres-specific features (native ENUM types, UUID, JSONB) that SQLite can't
-represent. db.py builds its connection URL at import time, so POSTGRES_DB must
+represent. config.py reads the environment at import time, so POSTGRES_DB must
 already point at the test database (`recipes_test_db`) before pytest imports
 anything.
 """
