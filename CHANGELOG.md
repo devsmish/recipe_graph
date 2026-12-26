@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.16] - 2026-12-26
+
+### Added
+- `../app/config.py`: the environment is read and validated once, at import time, into a frozen `Settings` object. It is the only module that reads `os.environ`.
+- `../tests/test_config.py`: building the settings, defaults, `DATABASE_URL` override, the missing-variables message, immutability, secrets kept out of `repr`.
+
+### Changed
+- The GraphQL context is a typed `Context` dataclass (`user`, `loaders`) instead of a dict. Resolvers use `strawberry.Info[Context]`, `info.context.user` and `get_loaders(info)`.
+- `db.py`, `auth/service.py`, `sentry_config.py` and `context.py` take their values from `config.py`; `JWT_ALGORITHM` is defined there (still importable from `auth`).
+- Startup with missing variables fails with one message that lists all of them. An empty required variable now counts as missing.
+- Every entry point that imports the database module (the API, `seed.py`, Alembic) now requires `JWT_SECRET` too. The `api` container already sets it.
+- `tests/test_db_connection.py` passes a mapping to `load_settings` instead of patching the environment.
+
+The exported GraphQL schema is unchanged.
+
+---
+
 ## [0.2.15] - 2026-12-20
 
 ### Changed

@@ -4,13 +4,13 @@ Called once at startup. If SENTRY_DSN isn't set, this is a silent no-op rather t
 error — Sentry is meant to be optional infrastructure
 """
 
-import os
-
 import sentry_sdk
+
+from config import settings
 
 
 def configure_sentry() -> None:
-    dsn = os.environ.get("SENTRY_DSN")
+    dsn = settings.sentry_dsn
     if not dsn:
         return
 

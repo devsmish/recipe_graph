@@ -9,7 +9,8 @@ tests guard against that regression and confirm the app can actually reach Postg
 
 import pytest
 
-from db import _build_database_url, engine
+from config import load_settings
+from db import engine
 
 
 @pytest.mark.parametrize(
@@ -24,15 +25,15 @@ from db import _build_database_url, engine
         "has#hash",
     ],
 )
-def test_database_url_encodes_special_characters_in_password(monkeypatch, password):
-    monkeypatch.setenv("POSTGRES_USER", "testuser")
-    monkeypatch.setenv("POSTGRES_PASSWORD", password)
-    monkeypatch.setenv("POSTGRES_HOST", "postgres")
-    monkeypatch.setenv("POSTGRES_PORT", "5432")
-    monkeypatch.setenv("POSTGRES_DB", "recipes_test_db")
-    monkeypatch.delenv("DATABASE_URL", raising=False)
+def test_database_url_encodes_special_characters_in_password(password):
+    env = {
+        "JWT_SECRET": "secret",
+        "POSTGRES_USER": "testuser",
+        "POSTGRES_PASSWORD": password,
+        "POSTGRES_DB": "recipes_test_db",
+    }
 
-    url = _build_database_url()
+    url = load_settings(env).database_url
 
     # Exactly one *unescaped* "@" should remain in the URL —
     # the real userinfo/host separator.
