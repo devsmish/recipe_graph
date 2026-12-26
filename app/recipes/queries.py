@@ -6,7 +6,7 @@ into `Query`, so clients see them as ordinary top-level queries.
 
 import strawberry
 
-from context import require_user
+from context import Context, require_user
 from recipes import service
 from recipes.types import Ingredient, IngredientCategory, Recipe, RecipeCategory
 
@@ -18,7 +18,7 @@ class RecipeQuery:
         return await service.resolve_recipe(id)
 
     @strawberry.field(description="Recipes belonging to the currently authenticated user.")
-    async def my_recipes(self, info: strawberry.Info) -> list[Recipe]:
+    async def my_recipes(self, info: strawberry.Info[Context]) -> list[Recipe]:
         user = require_user(info)
         return await service.resolve_my_recipes(user.id)
 

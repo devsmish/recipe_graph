@@ -1,20 +1,23 @@
 """GraphQL request context.
 
 Extracts and verifies the caller's identity from the Authorization header once per
-request, so individual resolvers can read `info.context["user"]` instead of each one
+request, so individual resolvers can read `info.context.user` instead of each one
 re-parsing and re-verifying the token itself.
 """
 
 import uuid
+from dataclasses import dataclass
 
 import jwt
+import strawberry
 from fastapi import Request
 from sqlalchemy import select
+from strawberry.fastapi import BaseContext
 
-from auth import JWT_ALGORITHM, JWT_SECRET
+from config import JWT_ALGORITHM, settings
 from db import async_session_maker
 from errors import PublicError
-from loaders import create_loaders
+from loaders import Loaders, create_loaders
 from models import User as UserModel
 
 
@@ -23,9 +26,21 @@ class NotAuthenticatedError(PublicError):
         super().__init__("Authentication required")
 
 
+@dataclass
+class Context(BaseContext):
+    """What resolvers get as `info.context`. BaseContext is required by Strawberry for a
+    class-based context; it also provides `request`, `response` and `background_tasks`."""
+
+    user: UserModel | None
+    loaders: Loaders
+
+    def __post_init__(self) -> None:
+        super().__init__()
+
+
 async def _load_user_from_access_token(token: str) -> UserModel | None:
     try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[JWT_ALGORITHM])
     except jwt.PyJWTError:
         # Expired, malformed, or tampered token — treated the same as "no token at all", so an
         # invalid token just means "proceed as an anonymous caller" rather than an error.
@@ -43,7 +58,7 @@ async def _load_user_from_access_token(token: str) -> UserModel | None:
         return result.scalar_one_or_none()
 
 
-async def get_context(request: Request) -> dict:
+async def get_context(request: Request) -> Context:
     user_model = None
     auth_header = request.headers.get("authorization", "")
     if auth_header.startswith("Bearer "):
@@ -52,21 +67,16 @@ async def get_context(request: Request) -> dict:
 
     # Fresh DataLoaders for every request: their cache must live exactly as long as
     # one request, never be shared between requests (see loaders.py).
-    return {"user": user_model, "loaders": create_loaders()}
+    return Context(user=user_model, loaders=create_loaders())
 
 
-def require_user(info) -> UserModel:
-    """Fetch the authenticated user from context, or raise if there isn't one.
+def get_loaders(info: strawberry.Info[Context]) -> Loaders:
+    return info.context.loaders
 
-    Mutations that must not run anonymously (e.g. createRecipe, once it exists) should
-    call this first:
 
-        @strawberry.mutation
-        async def create_recipe(self, info: strawberry.Info, input: ...) -> Recipe:
-            user = require_user(info)
-            ...
-    """
-    user = info.context["user"]
+def require_user(info: strawberry.Info[Context]) -> UserModel:
+    """Return the authenticated user, or raise NotAuthenticatedError."""
+    user = info.context.user
     if user is None:
         raise NotAuthenticatedError()
     return user

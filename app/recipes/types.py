@@ -2,7 +2,7 @@
 
 Nested fields (Recipe.author/category/ingredients/tags/ratings, Ingredient.category,
 RecipeIngredient.ingredient, Rating.user) go through the per-request DataLoaders from
-loaders.py (`info.context["loaders"]`), so a list of N recipes costs one batched query per
+loaders.py (`get_loaders(info)`), so a list of N recipes costs one batched query per
 relation, not N.
 """
 
@@ -11,6 +11,7 @@ from datetime import datetime
 
 import strawberry
 
+from context import Context, get_loaders
 from recipes.enums import Difficulty, MeasurementUnit
 from models import IngredientCatalog as IngredientCatalogModel
 from models import IngredientCategory as IngredientCategoryModel
@@ -59,8 +60,8 @@ class Ingredient:
     _category_id: strawberry.Private[uuid.UUID]
 
     @strawberry.field(description="The category this ingredient belongs to.")
-    async def category(self, info: strawberry.Info) -> IngredientCategory:
-        model = await info.context["loaders"].ingredient_category.load(self._category_id)
+    async def category(self, info: strawberry.Info[Context]) -> IngredientCategory:
+        model = await get_loaders(info).ingredient_category.load(self._category_id)
         return IngredientCategory.from_model(model)
 
     @staticmethod
@@ -77,8 +78,8 @@ class RecipeIngredient:
     _ingredient_id: strawberry.Private[uuid.UUID]
 
     @strawberry.field(description="The ingredient from the master list.")
-    async def ingredient(self, info: strawberry.Info) -> Ingredient:
-        model = await info.context["loaders"].ingredient.load(self._ingredient_id)
+    async def ingredient(self, info: strawberry.Info[Context]) -> Ingredient:
+        model = await get_loaders(info).ingredient.load(self._ingredient_id)
         return Ingredient.from_model(model)
 
     @staticmethod
@@ -108,8 +109,8 @@ class Rating:
     _user_id: strawberry.Private[uuid.UUID]
 
     @strawberry.field(description="The user who left this rating.")
-    async def user(self, info: strawberry.Info) -> "RecipeAuthor":
-        model = await info.context["loaders"].user.load(self._user_id)
+    async def user(self, info: strawberry.Info[Context]) -> "RecipeAuthor":
+        model = await get_loaders(info).user.load(self._user_id)
         return RecipeAuthor.from_model(model)
 
 
@@ -135,39 +136,39 @@ class Recipe:
     _category_id: strawberry.Private[uuid.UUID]
 
     @strawberry.field(description="Who created this recipe.")
-    async def author(self, info: strawberry.Info) -> RecipeAuthor:
-        model = await info.context["loaders"].user.load(self._author_id)
+    async def author(self, info: strawberry.Info[Context]) -> RecipeAuthor:
+        model = await get_loaders(info).user.load(self._author_id)
         return RecipeAuthor.from_model(model)
 
     @strawberry.field(description="The single category this recipe belongs to.")
-    async def category(self, info: strawberry.Info) -> RecipeCategory:
-        model = await info.context["loaders"].recipe_category.load(self._category_id)
+    async def category(self, info: strawberry.Info[Context]) -> RecipeCategory:
+        model = await get_loaders(info).recipe_category.load(self._category_id)
         return RecipeCategory.from_model(model)
 
     @strawberry.field(description="Ingredients, in the order they were listed.")
-    async def ingredients(self, info: strawberry.Info) -> list[RecipeIngredient]:
-        rows = await info.context["loaders"].ingredients_by_recipe.load(uuid.UUID(self.id))
+    async def ingredients(self, info: strawberry.Info[Context]) -> list[RecipeIngredient]:
+        rows = await get_loaders(info).ingredients_by_recipe.load(uuid.UUID(self.id))
         return [RecipeIngredient.from_model(row) for row in rows]
 
     @strawberry.field(description="Free-form tags attached to this recipe.")
-    async def tags(self, info: strawberry.Info) -> list[Tag]:
-        rows = await info.context["loaders"].tags_by_recipe.load(uuid.UUID(self.id))
+    async def tags(self, info: strawberry.Info[Context]) -> list[Tag]:
+        rows = await get_loaders(info).tags_by_recipe.load(uuid.UUID(self.id))
         return [Tag.from_model(tag) for tag in rows]
 
     @strawberry.field(description="All ratings left on this recipe.")
-    async def ratings(self, info: strawberry.Info) -> list[Rating]:
-        rows = await info.context["loaders"].ratings_by_recipe.load(uuid.UUID(self.id))
+    async def ratings(self, info: strawberry.Info[Context]) -> list[Rating]:
+        rows = await get_loaders(info).ratings_by_recipe.load(uuid.UUID(self.id))
         return [rating_from_model(row) for row in rows]
 
     @strawberry.field(description="Average rating, or null if the recipe has no ratings yet.")
-    async def avg_rating(self, info: strawberry.Info) -> float | None:
+    async def avg_rating(self, info: strawberry.Info[Context]) -> float | None:
         # Reuses the same batched ratings load as `ratings` / `ratingsCount` — no extra query.
-        rows = await info.context["loaders"].ratings_by_recipe.load(uuid.UUID(self.id))
+        rows = await get_loaders(info).ratings_by_recipe.load(uuid.UUID(self.id))
         return sum(row.value for row in rows) / len(rows) if rows else None
 
     @strawberry.field(description="How many ratings this recipe has.")
-    async def ratings_count(self, info: strawberry.Info) -> int:
-        rows = await info.context["loaders"].ratings_by_recipe.load(uuid.UUID(self.id))
+    async def ratings_count(self, info: strawberry.Info[Context]) -> int:
+        rows = await get_loaders(info).ratings_by_recipe.load(uuid.UUID(self.id))
         return len(rows)
 
     @staticmethod
