@@ -81,7 +81,7 @@ docker compose exec -w / -e POSTGRES_DB=recipes_test_db api pytest -v
 ```
 
 `-w /` runs pytest from the container root, where `pytest.ini`, `tests/` and `app/` sit side by side,
-as in the repo. Plain `pytest` on the host fails with `KeyError: 'POSTGRES_USER'`, because the database
+as in the repo. Plain `pytest` on the host fails with `Missing required environment variables: ...`, because the
 settings come from the container's environment. `tests/` and `pytest.ini` are mounted into the container
 by `docker-compose.yml`; after changing the compose file recreate the container with
 `docker compose up -d api`.
@@ -137,7 +137,8 @@ app/
   schema.py            root Query and Mutation types, composed from auth/ and recipes/, plus hello and health
   recipes/             the recipe domain: types, inputs, errors, service, ratings, queries and mutations
                        (see the docstring in recipes/__init__.py for the module map)
-  context.py           per-request GraphQL context: the current user and the DataLoaders
+  config.py            settings read from the environment once at startup; fails listing every missing variable
+  context.py           typed per-request GraphQL context: the current user and the DataLoaders
   loaders.py           DataLoaders: batched lookups behind nested fields
   auth/                the auth domain: password hashing and tokens, types, errors, register / login / refreshToken /
                        logout and currentUser (see the docstring in auth/__init__.py)
@@ -145,8 +146,14 @@ app/
   error_handling.py    the extension that masks unexpected errors
   ids.py               parse_uuid: client-supplied IDs
   models.py            SQLAlchemy models; migrations/ holds the Alembic migrations, seed.py the reference data
-  db.py, logging_config.py, sentry_config.py
+  db.py                the async SQLAlchemy engine and session factory
+  logging_config.py    structlog setup
+  sentry_config.py     Sentry initialisation; does nothing without SENTRY_DSN
 tests/                 pytest suite; factories.py and conftest.py hold the shared helpers
+monitoring/            Prometheus scrape config (prometheus.yml); grafana/provisioning/ sets up the
+                       Prometheus data source and the dashboard provider
+postgres/              init.sql, run on the first start of the Postgres container: enables extensions
+                       and creates the test database                 pytest suite; factories.py and conftest.py hold the shared helpers
 ```
 
 ## API errors
@@ -200,8 +207,8 @@ planned next is in [ROADMAP.md](ROADMAP.md).
   `deleteRecipe`, `rateRecipe` with rating validation and comment upserts, per-request DataLoaders (no N+1),
   error masking with `PublicError` (see [API errors](#api-errors)), clear errors for malformed IDs and unknown
   references, shared test factories and fixtures, continuous integration (ruff + pytest), and the recipe and auth 
-  code split into packages (see [Code layout](#code-layout)); still ahead: a typed request context with central configuration, 
-  and a few small API fixes
+  code split into packages (see [Code layout](#code-layout)), and a typed request context with central
+  configuration; still ahead: a few small API fixes
 - **Planned** — Elasticsearch search (v0.3), observability dashboards (v0.4), Kafka event-driven index sync
   (v0.5), reverse proxy (v0.6)
 
